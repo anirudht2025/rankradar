@@ -16,9 +16,6 @@ import {
   Search,
   Globe,
   AlertCircle,
-  Eye,
-  EyeOff,
-  Filter,
   ArrowUpDown,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -34,7 +31,6 @@ interface KeywordItem {
   currentPage: number | null;
   bestPosition: number | null;
   positionChange: number;
-  active: boolean;
   lastChecked: string | null;
   status: string;
   competitors: {
@@ -60,7 +56,6 @@ export default function RankTracker() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
 
   const fetchKeywords = async () => {
@@ -166,18 +161,6 @@ export default function RankTracker() {
     setDeleting(null);
   };
 
-  const handleToggle = async (id: string) => {
-    try {
-      const res = await api.put(`/api/rank/${id}/toggle`)
-      if (res.data.success) {
-        setKeywords((prev) => prev.map((k) => (k._id === id ? {...k, active: res.data.tracking.active}: k)));
-
-      }
-    } catch (err) {
-      console.error("Toggle failed: ", err)
-    }
-  };
-
   const getPositionBadge = (pos: number | null) => {
     if (pos === null)
       return { text: "Not Ranked", class: "text-muted-foreground bg-muted/50" };
@@ -231,14 +214,6 @@ export default function RankTracker() {
         k.keyword.toLowerCase().includes(searchQuery.toLowerCase()) ||
         k.domain.toLowerCase().includes(searchQuery.toLowerCase()),
     );
-  }
-
-  if (statusFilter !== "all") {
-    if (statusFilter === "active") {
-      processedData = processedData.filter((k) => k.active === true);
-    } else if (statusFilter === "paused") {
-      processedData = processedData.filter((k) => k.active === false);
-    }
   }
 
   processedData.sort((a: any, b: any) => {
@@ -304,24 +279,6 @@ export default function RankTracker() {
 
           <div className="flex gap-3">
             <div className="glass rounded-xl px-4 py-2.5 flex items-center gap-2">
-              <Filter size={16} className="text-muted-foreground" />
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-transparent text-sm text-foreground outline-none appearance-none pr-4 cursor-pointer"
-              >
-                <option value="all" className="bg-background">
-                  All Status
-                </option>
-                <option value="active" className="bg-background">
-                  Active
-                </option>
-                <option value="paused" className="bg-background">
-                  Paused
-                </option>
-              </select>
-            </div>
-            <div className="glass rounded-xl px-4 py-2.5 flex items-center gap-2">
               <ArrowUpDown size={16} className="text-muted-foreground" />
               <select
                 value={sortBy}
@@ -380,7 +337,7 @@ export default function RankTracker() {
               return (
                 <div
                   key={kw._id}
-                  className={`glass rounded-xl p-5 hover:bg-muted/50 transition-all ${!kw.active ? "opacity-50" : ""}`}
+                  className="glass rounded-xl p-5 hover:bg-muted/50 transition-all"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center gap-4">
                     {/* Rank badge */}
@@ -486,13 +443,6 @@ export default function RankTracker() {
                             refreshing === kw._id ? "animate-spin" : ""
                           }
                         />
-                      </button>
-                      <button
-                        onClick={() => handleToggle(kw._id)}
-                        className={`p-2 rounded-lg hover:bg-muted transition-all ${kw.active ? "text-success hover:text-success" : "text-muted-foreground hover:text-foreground"}`}
-                        title={kw.active ? "Pause Tracking" : "Resume Tracking"}
-                      >
-                        {kw.active ? <Eye size={16} /> : <EyeOff size={16} />}
                       </button>
                       <button
                         onClick={() => handleDelete(kw._id)}
